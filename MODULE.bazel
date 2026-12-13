@@ -1,5 +1,5 @@
 module(
-    name = "skyjo",
+    name = "skyjo_scorecard",
     version = "0.0.0",
 )
 

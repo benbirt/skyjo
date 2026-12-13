@@ -6,6 +6,6 @@ module "usage" {
   source = "git::https://github.com/benbirt/posthog.git//dashboard"
 
   name        = "Skyjo Scorecard usage"
-  description = "How skyjo.benbirt.io is used. Managed in github.com/benbirt/skyjo (posthog/): change it there, not here."
+  description = "How skyjo.benbirt.io is used. Managed in github.com/benbirt/skyjo-scorecard (posthog/): change it there, not here."
   insights    = jsondecode(file("${path.module}/insights.json"))
 }
