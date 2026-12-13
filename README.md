@@ -31,8 +31,9 @@ This is an unofficial scorecard. Skyjo is a game by Magilano.
 
 The site is plain HTML, CSS and JavaScript modules, with no bundler or compile
 step. The browser loads the modules in `site/js` as they are; the only build
-step copies `posthog-js` into the site (`//:posthog`). Bazel runs the tests
-under Node and assembles the site.
+step for the site copies `posthog-js` into it (`//:posthog`). TypeScript is
+used only for the PostHog dashboard (`posthog/insights.ts`). Bazel runs the
+tests under Node and assembles the site.
 
 ```sh
 bazel test //...              # the tests in tests/ and //tools:bazelrc_test
@@ -98,6 +99,62 @@ fetched by Bazel through `aspect_rules_js`. Install scripts are disabled in
 `dist/module.no-external.js` (about 470 kB; the one file in the package that
 needs no others) to `js/posthog.js`, and its licence to `posthog-LICENSE.txt`.
 
+### Dashboard
+
+The "Skyjo Scorecard usage" dashboard lives in that PostHog project (306168);
+the other sites' dashboards are managed in their own repositories. Its insights
+are defined in `posthog/insights.ts`, written as `insights.json` by
+`//posthog:insights` for `posthog/dashboard.tf`. The query builders
+(`@benbirt/posthog-dashboard`), the `posthog_insights` macro and the OpenTofu
+dashboard module come from [benbirt/posthog](https://github.com/benbirt/posthog),
+pinned by commit in `MODULE.bazel`. The builders are typed against the `Event`
+type in `posthog/insights.ts`, so a chart can only use an event and property
+listed there. Because the site is plain JavaScript, `Event` is written by hand
+to match `site/js/analytics.js` and `site/js/analytics_events.js`: an event or
+property added to the site must be added to `Event` before a chart can use it.
+Every insight counts only events whose `$host` is `skyjo.benbirt.io`.
+`tofu plan` does not check PostHog queries, so `//posthog:insights.check` runs
+each one through PostHog's query API (needs `POSTHOG_API_KEY`). Any change made
+in PostHog's UI is put back by the next apply.
+
+OpenTofu runs through [rules_tofu](https://github.com/benbirt/rules_tofu):
+
+```sh
+bazel build //posthog           # validate the configuration (no credentials)
+posthog/run.sh check-queries    # run //posthog:insights.check
+posthog/run.sh plan             # preview changes (keys from KDE Wallet)
+posthog/run.sh apply            # apply changes to PostHog
+```
+
+`.github/workflows/posthog.yml` calls benbirt/github-infra's `tofu.yml` to check
+the queries and run OpenTofu in CI. For changes to `posthog/`, `MODULE.bazel`,
+`MODULE.bazel.lock` or the workflow, it plans on pull requests and applies on
+pushes to `main` (and manual runs on `main`). A daily run at 07:19 UTC checks
+that PostHog still matches and opens a `drift` issue when it does not.
+
+OpenTofu state lives in the Cloudflare R2 bucket `skyjo-tofu-state`, created
+by benbirt/benbirt.io's `infra/state.tf` and used by nothing else. An
+account-owned Cloudflare API token (`skyjo-tofu`) has Object Read & Write on
+that bucket only. R2's S3 keys come from it by Cloudflare's rule: the access
+key ID is the token's ID and the secret is the SHA-256 of the token. The
+token's ID is in `.github/workflows/posthog.yml` and `posthog/run.sh`, and
+changes if the token is replaced.
+
+CI needs two repository secrets, each set for Actions and again for Dependabot
+(so that provider updates are planned):
+
+- `CLOUDFLARE_API_TOKEN`: the `skyjo-tofu` token.
+- `POSTHOG_API_KEY`: a personal API key labelled `eavesbard-config` in PostHog,
+  limited to project 306168, with write access to dashboards and insights and
+  read access to queries.
+
+`posthog/run.sh` reads both from KDE Wallet, stored with:
+
+```sh
+nix shell nixpkgs#libsecret --command secret-tool store --label="Cloudflare skyjo-tofu" service cloudflare token skyjo-tofu
+nix shell nixpkgs#libsecret --command secret-tool store --label="PostHog eavesbard-config" service posthog project 306168
+```
+
 ## Deployment and updates
 
 - `.github/workflows/ci.yml` calls benbirt/github-infra's `bazel-ci` action
@@ -107,10 +164,10 @@ needs no others) to `js/posthog.js`, and its licence to `posthog-LICENSE.txt`.
   `scheduled-bazel-updates.yml` daily to open pull requests for Bazel, Bazel
   module and Node updates and turn on auto-merge; its
   `dependabot-auto-merge.yml` runs hourly to turn on auto-merge for the
-  weekly `posthog-js` and GitHub Actions pull requests from
+  weekly npm, OpenTofu provider and GitHub Actions pull requests from
   `.github/dependabot.yml`. Both workflows use benbirt/github-infra's
   `AUTOMATION_TOKEN`, so this repository needs no `AUTOMATION_TOKEN` secret;
-  pull requests merge once CI passes. To change the `posthog-js` version by
+  pull requests merge once CI passes. To change an npm package version by
   hand, use the `pnpm` command in `MODULE.bazel`.
 - The `skyjo.benbirt.io` DNS record is in
   [benbirt/benbirt.io](https://github.com/benbirt/benbirt.io)'s `infra/`.

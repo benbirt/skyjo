@@ -7,7 +7,7 @@ bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "bazel_lib", version = "3.9.0")
 bazel_dep(name = "rules_nodejs", version = "6.7.7")
 
-# The tests run the game rules under Node.
+# Node runs the tests, //:serve and the compiled PostHog insights.
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node", dev_dependency = True)
 node.toolchain(node_version = "24.22.1")
 
@@ -21,8 +21,9 @@ git_override(
     remote = "https://github.com/benbirt/bazel-style.git",
 )
 
-# posthog-js, updated by Dependabot. To change the version by hand:
-#   bazel run -- @pnpm//:pnpm --dir $PWD add --save-exact --lockfile-only posthog-js@<version>
+# npm packages (posthog-js, TypeScript and @types/node), updated by
+# Dependabot. To change a version by hand (pass -D for devDependencies):
+#   bazel run -- @pnpm//:pnpm --dir $PWD add --save-exact --lockfile-only <pkg>@<version>
 pnpm = use_extension("@aspect_rules_js//npm:extensions.bzl", "pnpm", dev_dependency = True)
 pnpm.pnpm(pnpm_version_from = "//:package.json")
 use_repo(pnpm, "pnpm")
@@ -40,3 +41,33 @@ npm.npm_exclude_package_contents(
     presets = [],
 )
 use_repo(npm, "npm")
+
+# TypeScript, for the PostHog dashboard's insights (posthog/insights.ts).
+bazel_dep(name = "aspect_rules_ts", version = "3.10.1", dev_dependency = True)
+
+typescript = use_extension("@aspect_rules_ts//ts:extensions.bzl", "typescript", dev_dependency = True)
+typescript.deps(version_from = "//:package.json")
+use_repo(typescript, "npm_typescript")
+
+# OpenTofu for the PostHog usage dashboard (posthog/).
+bazel_dep(name = "rules_tofu", version = "0.7.0", dev_dependency = True)
+
+tofu = use_extension("@rules_tofu//toolchain:extensions.bzl", "tofu", dev_dependency = True)
+use_repo(tofu, "tofu_toolchains")
+
+# The provider's version is pinned in posthog/main.tf and
+# posthog/.terraform.lock.hcl, as in a plain OpenTofu project, so Dependabot
+# can update it. After changing the version in main.tf, rewrite the lock with:
+#   bazel run @tf_providers//:pin
+tf_providers = use_extension("@rules_tofu//tf/providers:extensions.bzl", "tf_providers", dev_dependency = True)
+tf_providers.from_lock(lock_file = "//posthog:.terraform.lock.hcl")
+use_repo(tf_providers, "tf_providers")
+
+# Query builders, posthog_insights macro and OpenTofu module from
+# benbirt/posthog. Not in a registry, so pinned by commit.
+bazel_dep(name = "posthog", version = "0.0.0", dev_dependency = True)
+git_override(
+    module_name = "posthog",
+    commit = "a4ab9eeed5e6c3c0dc736b2e121f7c86ae4f51e3",
+    remote = "https://github.com/benbirt/posthog.git",
+)

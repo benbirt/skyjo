@@ -6,9 +6,24 @@
 # of which scheduled-bazel-updates.yml in benbirt/github-infra advances.
 version: 2
 updates:
-  # posthog-js, read from pnpm-lock.yaml by aspect_rules_js in MODULE.bazel.
+  # posthog-js for the site; TypeScript and @types/node for posthog/insights.ts.
   - package-ecosystem: npm
     directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    ignore:
+      # Node's types follow the Node version in MODULE.bazel, whose major
+      # version is moved by hand.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # PostHog provider in posthog/main.tf and its lock, which rules_tofu reads
+  # through tf_providers.from_lock in MODULE.bazel. "opentofu", not
+  # "terraform", which cannot read an OpenTofu lock.
+  - package-ecosystem: opentofu
+    directory: /posthog
     schedule:
       interval: weekly
     cooldown:

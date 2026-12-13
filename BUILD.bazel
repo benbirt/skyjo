@@ -1,8 +1,32 @@
-load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_test")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library", "js_test")
+load("@aspect_rules_js//npm:defs.bzl", "npm_link_package")
+load("@aspect_rules_ts//ts:defs.bzl", "ts_config")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
+# Links pnpm-lock.yaml packages: posthog-js for :posthog, and TypeScript and
+# @types/node for //posthog.
 npm_link_all_packages(name = "node_modules")
+
+# Query builders for posthog/insights.ts, from benbirt/posthog.
+npm_link_package(
+    name = "node_modules/@benbirt/posthog-dashboard",
+    src = "@posthog//dashboard:pkg",
+    visibility = ["//posthog:__pkg__"],
+)
+
+ts_config(
+    name = "tsconfig",
+    src = "tsconfig.json",
+    visibility = ["//posthog:__pkg__"],
+)
+
+# Marks the compiled insights in posthog/ as ES modules for Node.
+js_library(
+    name = "package_json",
+    srcs = ["package.json"],
+    visibility = ["//posthog:__pkg__"],
+)
 
 # module.no-external.js is the self-contained PostHog SDK file. The /dir target
 # gives posthog-js's own directory, without its dependencies.
