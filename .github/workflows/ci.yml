@@ -1,0 +1,49 @@
+name: CI
+
+# Runs actionlint, bazel test //..., the bazel-style format check and Starlark
+# lint, and builds //:public via the shared bazel-ci action in
+# https://github.com/benbirt/github-infra. On pushes to main, bazel-ci also
+# attests provenance and uploads //:public for the deploy job to publish to
+# GitHub Pages. The test job is the check required by the repository's ruleset.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: benbirt/github-infra/.github/actions/bazel-ci@f0ef2a0621f2092a4b5500721c6a2115583748c6 # v2.1.1
+        with:
+          pages_target: //:public
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
