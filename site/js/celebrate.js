@@ -1,13 +1,19 @@
-// The winner's celebrations: champagne, fireworks, confetti and a trophy.
-// Each one is a scene on top of a shared canvas particle system.
+// The winner's celebrations: a balloon lifting off, shooting stars, the
+// northern lights and a sunrise. Each one is a scene of HTML on the stage
+// under a shared canvas particle system.
 
+import { balloonColour, balloonSvg } from "./balloon.js";
 import * as sound from "./sound.js";
 
-const GOLDS = ["#ffcf3f", "#ffe58a", "#fff3c4", "#ffb52e"];
-const PARTY = ["#ffcf3f", "#ff4f8b", "#33d6c3", "#8f7bff", "#ff8a3d", "#ffffff"];
+const GOLDS = ["#ffd166", "#ffe58a", "#fff3c4", "#ffb703"];
+const LIGHTS = ["#3dffb4", "#7c5cff", "#37d4ff", "#b6ffdf"];
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+
+// How many particles to add this frame for an average of n: a fraction is the
+// chance of one more.
+const count = (n) => Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
 
 class Particles {
   constructor(canvas) {
@@ -27,7 +33,7 @@ class Particles {
   }
 
   // p: x, y, vx, vy (px/s), life (s); optional kind, color, size, gravity
-  // (px/s²), drag (per second), rot, vr, wobble.
+  // (px/s²), drag (per second), rot, wobble.
   add(p) {
     if (this.list.length > 2500) return;
     this.list.push({
@@ -36,7 +42,6 @@ class Particles {
       gravity: 300,
       drag: 0.5,
       rot: 0,
-      vr: 0,
       wobble: 0,
       color: "#fff",
       age: 0,
@@ -52,10 +57,9 @@ class Particles {
       const k = Math.max(0, 1 - p.drag * dt);
       p.vx *= k;
       p.vy = p.vy * k + p.gravity * dt;
-      p.x += p.vx * dt + Math.sin((p.age + p.size) * 6) * p.wobble * dt;
+      p.x += p.vx * dt + Math.sin((p.age + p.size) * 3) * p.wobble * dt;
       p.y += p.vy * dt;
-      p.rot += p.vr * dt;
-      if (p.y > this.h + 40 || p.y < -400 || p.x < -100 || p.x > this.w + 100) continue;
+      if (p.y > this.h + 80 || p.y < -200 || p.x < -150 || p.x > this.w + 150) continue;
       next.push(p);
     }
     this.list = next;
@@ -65,43 +69,21 @@ class Particles {
     const g = this.g;
     g.clearRect(0, 0, this.w, this.h);
     for (const p of this.list) {
-      const fade = Math.min(1, (p.life - p.age) / Math.min(0.6, p.life));
+      const fade = Math.min(1, p.age / 0.3, (p.life - p.age) / Math.min(0.6, p.life));
       g.globalAlpha = fade;
       switch (p.kind) {
-        case "rect": {
-          g.save();
-          g.translate(p.x, p.y);
-          g.rotate(p.rot);
-          g.scale(1, Math.cos(p.rot * 1.7));
-          g.fillStyle = p.color;
-          g.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
-          g.restore();
-          break;
-        }
-        case "bubble": {
-          g.strokeStyle = p.color;
-          g.lineWidth = 1.2;
-          g.beginPath();
-          g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          g.stroke();
-          g.fillStyle = "#ffffffaa";
-          g.beginPath();
-          g.arc(p.x - p.size * 0.35, p.y - p.size * 0.35, p.size * 0.25, 0, Math.PI * 2);
-          g.fill();
-          break;
-        }
         case "spark": {
           g.strokeStyle = p.color;
           g.lineWidth = p.size;
           g.lineCap = "round";
           g.beginPath();
-          g.moveTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04);
+          g.moveTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
           g.lineTo(p.x, p.y);
           g.stroke();
           break;
         }
         case "star": {
-          const s = p.size * (0.6 + 0.4 * Math.sin(p.age * 14));
+          const s = p.size * (0.6 + 0.4 * Math.sin(p.age * 9 + p.rot * 20));
           g.fillStyle = p.color;
           g.beginPath();
           for (let i = 0; i < 8; i++) {
@@ -111,6 +93,44 @@ class Particles {
           }
           g.closePath();
           g.fill();
+          break;
+        }
+        // A party balloon on a string.
+        case "balloon": {
+          const s = p.size;
+          g.strokeStyle = "#ffffff99";
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(p.x, p.y + s * 1.25);
+          g.quadraticCurveTo(p.x + Math.sin(p.age * 3 + s) * 5, p.y + s * 2, p.x, p.y + s * 3);
+          g.stroke();
+          g.fillStyle = p.color;
+          g.beginPath();
+          g.ellipse(p.x, p.y, s, s * 1.2, 0, 0, Math.PI * 2);
+          g.fill();
+          g.beginPath();
+          g.moveTo(p.x - s * 0.2, p.y + s * 1.4);
+          g.lineTo(p.x, p.y + s * 1.1);
+          g.lineTo(p.x + s * 0.2, p.y + s * 1.4);
+          g.fill();
+          g.fillStyle = "#ffffff66";
+          g.beginPath();
+          g.ellipse(p.x - s * 0.35, p.y - s * 0.45, s * 0.2, s * 0.35, 0.5, 0, Math.PI * 2);
+          g.fill();
+          break;
+        }
+        // A bird far off: two wings that flap.
+        case "bird": {
+          const s = p.size;
+          const flap = Math.sin(p.age * 9 + s) * s * 0.5;
+          g.strokeStyle = p.color;
+          g.lineWidth = Math.max(1.2, s * 0.16);
+          g.lineCap = "round";
+          g.beginPath();
+          g.moveTo(p.x - s, p.y - flap);
+          g.quadraticCurveTo(p.x - s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x, p.y);
+          g.quadraticCurveTo(p.x + s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x + s, p.y - flap);
+          g.stroke();
           break;
         }
         default: {
@@ -125,269 +145,227 @@ class Particles {
   }
 }
 
-const BOTTLE_SVG = `
-<svg viewBox="0 0 120 380" aria-hidden="true">
-  <defs>
-    <linearGradient id="glass" x1="0" x2="1">
-      <stop offset="0" stop-color="#0d3b22"/><stop offset="0.35" stop-color="#1f7a45"/>
-      <stop offset="0.6" stop-color="#145a33"/><stop offset="1" stop-color="#082916"/>
-    </linearGradient>
-    <linearGradient id="foil" x1="0" x2="1">
-      <stop offset="0" stop-color="#b8860b"/><stop offset="0.4" stop-color="#ffe27a"/><stop offset="1" stop-color="#a87400"/>
-    </linearGradient>
-  </defs>
-  <g class="cork" id="cork">
-    <rect x="51" y="12" width="18" height="26" rx="3" fill="#d9b47c"/>
-    <ellipse cx="60" cy="12" rx="13" ry="7" fill="#e8c992"/>
-    <rect x="49" y="30" width="22" height="6" rx="2" fill="#c0c0c0"/>
+const CLOUD_SVG = `
+<svg viewBox="0 0 220 90" aria-hidden="true">
+  <g fill="#fff">
+    <ellipse cx="110" cy="66" rx="100" ry="22"/><circle cx="72" cy="48" r="30"/>
+    <circle cx="122" cy="36" r="36"/><circle cx="166" cy="54" r="24"/>
   </g>
-  <path d="M48 40 L72 40 L72 120 C72 150 102 160 102 200 L102 360 Q102 376 86 376 L34 376 Q18 376 18 360 L18 200 C18 160 48 150 48 120 Z" fill="url(#glass)"/>
-  <path d="M46 36 L74 36 L76 112 C76 120 44 120 44 112 Z" fill="url(#foil)"/>
-  <rect x="24" y="228" width="72" height="86" rx="8" fill="#fff5dc"/>
-  <rect x="28" y="232" width="64" height="78" rx="6" fill="none" stroke="#c99a2e" stroke-width="2"/>
-  <text x="60" y="290" text-anchor="middle" font-size="52" font-weight="900" fill="#1d5fd0" font-family="system-ui, sans-serif">★</text>
-  <path d="M30 196 C30 175 44 168 52 150 L52 135 C46 160 26 168 26 200 L26 350 L30 350 Z" fill="#ffffff33"/>
 </svg>`;
 
-const TROPHY_SVG = `
-<svg viewBox="0 0 200 220" class="trophy" aria-hidden="true">
-  <defs>
-    <linearGradient id="gold" x1="0" x2="1">
-      <stop offset="0" stop-color="#b8860b"/><stop offset="0.45" stop-color="#ffe27a"/><stop offset="1" stop-color="#c48a00"/>
-    </linearGradient>
-  </defs>
-  <path d="M50 30 C10 30 10 95 62 100" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
-  <path d="M150 30 C190 30 190 95 138 100" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
-  <path d="M45 15 L155 15 C155 90 130 125 100 130 C70 125 45 90 45 15 Z" fill="url(#gold)"/>
-  <rect x="88" y="128" width="24" height="40" fill="url(#gold)"/>
-  <path d="M60 168 L140 168 L148 196 L52 196 Z" fill="url(#gold)"/>
-  <rect x="44" y="196" width="112" height="18" rx="4" fill="#5a3a00"/>
-  <text x="100" y="92" text-anchor="middle" font-size="64" font-weight="900" fill="#8a5a00" font-family="system-ui, sans-serif">1</text>
-  <path d="M60 25 C62 70 72 100 90 115" fill="none" stroke="#fff8" stroke-width="5" stroke-linecap="round"/>
-</svg>`;
+// Stars that fade in and out where they are.
+function twinkle(ctx, perSecond, dt, colors = ["#ffffff", "#cfe4ff", "#fff3c4"], bottom = 1) {
+  for (let i = count(perSecond * dt); i > 0; i--) {
+    ctx.fx.add({
+      kind: "star",
+      x: rand(0, ctx.fx.w),
+      y: rand(0, ctx.fx.h * bottom),
+      vx: 0,
+      vy: 0,
+      gravity: 0,
+      life: rand(1, 2.5),
+      size: rand(0.8, 2.2),
+      rot: rand(0, 1),
+      color: pick(colors),
+    });
+  }
+}
 
 // A scene sets up the stage and returns a function called every frame with
 // the elapsed time in seconds.
 const scenes = {
-  champagne(ctx) {
-    ctx.stage.innerHTML = `<div class="bottle-wrap">${BOTTLE_SVG}</div>`;
-    const wrap = ctx.stage.querySelector(".bottle-wrap");
-    const cork = ctx.stage.querySelector("#cork");
-    const popAt = ctx.reduced ? 0.1 : 1.9;
-    let popped = false;
-    let mouth = null;
-    const angle = (-14 * Math.PI) / 180;
-    const dir = { x: Math.sin(angle), y: -Math.cos(angle) };
-    if (ctx.sound) sound.fizz(0, 1.8);
-
+  liftoff(ctx) {
+    ctx.stage.innerHTML =
+      [
+        [-10, 0],
+        [45, -2.4],
+        [5, -4.6],
+      ]
+        .map(
+          ([left, delay]) =>
+            `<div class="passing-cloud" style="left:${left}%;animation-delay:${delay}s">${CLOUD_SVG}</div>`,
+        )
+        .join("") + `<div class="winner-balloon">${balloonSvg("★", "#ffb703")}</div>`;
+    if (ctx.sound) {
+      sound.burner(0, 1.1);
+      sound.burner(1.5, 0.7);
+      sound.burner(2.8, 0.9);
+      sound.fanfare(3.6);
+    }
+    let seat = 0;
     return (t, dt) => {
-      if (!popped && t >= popAt) {
-        popped = true;
-        const r = cork.getBoundingClientRect();
-        mouth = { x: r.left + r.width / 2, y: r.top + r.height };
-        cork.classList.add("fly");
-        wrap.classList.add("popped");
-        if (ctx.sound) {
-          sound.pop();
-          sound.fizz(0.05, 3);
-        }
-        navigator.vibrate?.(60);
-      }
-      if (!popped) return;
-      const since = t - popAt;
-      // The spray: heavy at first, then a trickle.
-      const rate = since < 0.6 ? 900 : since < 2.4 ? 350 : since < 4 ? 60 : 0;
-      for (let i = 0; i < rate * dt * ctx.amount; i++) {
-        const speed = rand(500, 1200) * (since < 0.6 ? 1.1 : 0.8);
-        const spread = rand(-0.28, 0.28);
-        const c = Math.cos(spread),
-          s = Math.sin(spread);
+      const { w, h } = ctx.fx;
+      // A crowd of balloons let go from the ground: a rush, then a few.
+      const rate = t < 0.3 ? 0 : t < 3.5 ? 16 : 3;
+      for (let i = count(rate * dt * ctx.amount); i > 0; i--) {
+        seat += 1;
         ctx.fx.add({
-          x: mouth.x,
-          y: mouth.y,
-          vx: (dir.x * c - dir.y * s) * speed,
-          vy: (dir.x * s + dir.y * c) * speed,
-          life: rand(1, 2.2),
-          gravity: 900,
-          drag: 0.6,
-          size: rand(1.5, 4.5),
-          color: Math.random() < 0.6 ? pick(GOLDS) : "#ffffff",
-        });
-      }
-      // Bubbles keep rising for as long as the overlay is open.
-      for (let i = 0; i < 25 * dt * ctx.amount; i++) {
-        ctx.fx.add({
-          kind: "bubble",
-          x: rand(0, ctx.fx.w),
-          y: ctx.fx.h + 10,
-          vx: 0,
-          vy: rand(-160, -70),
-          gravity: -20,
+          kind: "balloon",
+          x: rand(0, w),
+          y: h + 40,
+          vx: rand(-15, 15),
+          vy: -rand(110, 260),
+          gravity: -12,
           drag: 0,
           wobble: rand(10, 40),
           life: 12,
-          size: rand(3, 9),
-          color: pick(["#ffe58acc", "#ffffffaa", "#ffcf3faa"]),
+          size: rand(9, 20),
+          color: balloonColour(seat),
         });
       }
+      twinkle(ctx, 4 * ctx.amount, dt, GOLDS);
     };
   },
 
-  fireworks(ctx) {
+  stars(ctx) {
     ctx.stage.innerHTML = "";
-    let nextLaunch = 0;
-    let booms = 0;
-    const rockets = [];
-    return (t, dt) => {
-      if (t >= nextLaunch) {
-        nextLaunch = t + (t < 2 ? rand(0.2, 0.45) : rand(0.4, 0.9)) / Math.max(ctx.amount, 0.3);
-        rockets.push({
-          x: rand(0.15, 0.85) * ctx.fx.w,
-          y: ctx.fx.h,
-          vy: -rand(0.9, 1.25) * Math.sqrt(2 * 600 * ctx.fx.h * rand(0.5, 0.8)),
-          vx: rand(-60, 60),
-          hue: pick([0, 45, 160, 200, 280, 320]),
-        });
-      }
-      for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i];
-        r.vy += 600 * dt;
-        r.x += r.vx * dt;
-        r.y += r.vy * dt;
-        ctx.fx.add({
-          x: r.x,
-          y: r.y,
-          vx: rand(-20, 20),
-          vy: rand(20, 60),
-          life: 0.4,
-          gravity: 0,
-          size: 2,
-          color: "#ffd9a0",
-        });
-        if (r.vy >= -40) {
-          rockets.splice(i, 1);
-          const n = Math.round(rand(60, 110) * ctx.amount);
-          const power = rand(220, 380);
-          for (let k = 0; k < n; k++) {
-            const a = (k / n) * Math.PI * 2 + rand(-0.05, 0.05);
-            const sp = power * rand(0.85, 1.05);
-            ctx.fx.add({
-              kind: Math.random() < 0.25 ? "star" : "spark",
-              x: r.x,
-              y: r.y,
-              vx: Math.cos(a) * sp,
-              vy: Math.sin(a) * sp,
-              life: rand(1.1, 1.9),
-              gravity: 120,
-              drag: 1.4,
-              size: rand(1.5, 2.8),
-              color: `hsl(${r.hue + rand(-20, 20)} 100% ${rand(60, 80)}%)`,
-            });
-          }
-          if (ctx.sound && booms < 12) {
-            booms += 1;
-            sound.boom();
-          }
-        }
-      }
-    };
-  },
-
-  confetti(ctx) {
-    ctx.stage.innerHTML = "";
-    let fired = false;
-    if (ctx.sound) sound.fanfare(0.1);
+    let next = 0.4;
+    let chimes = 0;
+    const meteors = [];
     return (t, dt) => {
       const { w, h } = ctx.fx;
-      if (!fired) {
-        fired = true;
-        if (ctx.sound) {
-          sound.pop();
-          sound.pop(0.08);
-        }
-        for (const side of [-1, 1]) {
-          for (let i = 0; i < 160 * ctx.amount; i++) {
-            const a = (side < 0 ? -Math.PI / 3 : (-2 * Math.PI) / 3) + rand(-0.35, 0.35);
-            const sp = rand(600, 1300) * Math.min(1.3, h / 700);
-            ctx.fx.add({
-              kind: "rect",
-              x: side < 0 ? 0 : w,
-              y: h,
-              vx: Math.cos(a) * sp,
-              vy: Math.sin(a) * sp,
-              life: rand(3, 5),
-              gravity: 500,
-              drag: 2.2,
-              size: rand(4, 8),
-              rot: rand(0, 6),
-              vr: rand(-12, 12),
-              wobble: rand(20, 60),
-              color: pick(PARTY),
-            });
-          }
-        }
-      }
-      const rate = t < 6 ? 70 : 25;
-      for (let i = 0; i < rate * dt * ctx.amount; i++) {
-        ctx.fx.add({
-          kind: "rect",
-          x: rand(0, w),
-          y: -10,
-          vx: rand(-40, 40),
-          vy: rand(60, 160),
-          life: 9,
-          gravity: 40,
-          drag: 0.3,
-          size: rand(4, 7),
-          rot: rand(0, 6),
-          vr: rand(-8, 8),
-          wobble: rand(30, 90),
-          color: pick(PARTY),
+      twinkle(ctx, 30 * ctx.amount, dt);
+      if (t >= next) {
+        next = t + (t < 3 ? rand(0.15, 0.4) : rand(0.5, 1.2)) / Math.max(ctx.amount, 0.3);
+        const speed = rand(500, 900);
+        const angle = rand(0.55, 0.95); // below the horizontal, heading left
+        meteors.push({
+          x: rand(0.3, 1.25) * w,
+          y: rand(-0.1, 0.3) * h,
+          vx: -Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: rand(0.5, 1.1),
+          color: pick(["#ffffff", "#bfe0ff", "#fff3c4"]),
         });
+        if (ctx.sound && chimes < 14) {
+          chimes += 1;
+          sound.chime();
+        }
       }
-    };
-  },
-
-  trophy(ctx) {
-    ctx.stage.innerHTML = `<div class="rays"></div>${TROPHY_SVG}`;
-    const trophy = ctx.stage.querySelector(".trophy");
-    if (ctx.sound) sound.fanfare(0.6);
-    let shone = false;
-    return (t, dt) => {
-      const r = trophy.getBoundingClientRect();
-      if (!shone && t > 0.8) {
-        shone = true;
-        for (let i = 0; i < 120 * ctx.amount; i++) {
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.life -= dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        ctx.fx.add({ x: m.x, y: m.y, vx: 0, vy: 0, gravity: 0, life: 0.12, size: 3.5, color: "#ffffff" });
+        // The tail: sparks left behind, drifting the same way.
+        for (let k = 0; k < 3; k++) {
+          ctx.fx.add({
+            kind: "spark",
+            x: m.x + rand(-2, 2),
+            y: m.y + rand(-2, 2),
+            vx: m.vx * 0.25,
+            vy: m.vy * 0.25,
+            gravity: 0,
+            drag: 2,
+            life: rand(0.4, 0.9),
+            size: rand(1.5, 3.6),
+            color: m.color,
+          });
+        }
+        if (m.life > 0) continue;
+        meteors.splice(i, 1);
+        // It burns out in a puff of stardust.
+        for (let k = 0; k < 18 * ctx.amount; k++) {
           const a = rand(0, Math.PI * 2);
-          const sp = rand(150, 600);
+          const sp = rand(30, 160);
           ctx.fx.add({
             kind: "star",
-            x: r.left + r.width / 2,
-            y: r.top + r.height * 0.35,
-            vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp,
-            life: rand(1, 2),
-            gravity: 200,
+            x: m.x,
+            y: m.y,
+            vx: Math.cos(a) * sp + m.vx * 0.15,
+            vy: Math.sin(a) * sp + m.vy * 0.15,
+            gravity: 60,
             drag: 1.5,
-            size: rand(2, 4),
+            life: rand(0.7, 1.5),
+            size: rand(1.2, 2.8),
             rot: rand(0, 1),
             color: pick(GOLDS),
           });
         }
       }
-      for (let i = 0; i < 18 * dt * ctx.amount; i++) {
+    };
+  },
+
+  aurora(ctx) {
+    ctx.stage.innerHTML = `
+      <div class="aurora a"></div><div class="aurora b"></div><div class="aurora c"></div>
+      <div class="treeline"></div>`;
+    if (ctx.sound) {
+      sound.shimmer(0, 9);
+      sound.shimmer(7, 9);
+    }
+    return (t, dt) => {
+      const { w, h } = ctx.fx;
+      twinkle(ctx, 14 * ctx.amount, dt, ["#ffffff", "#cfe4ff"], 0.75);
+      // Motes of light drifting up out of the curtains.
+      for (let i = count(16 * dt * ctx.amount); i > 0; i--) {
         ctx.fx.add({
-          kind: "star",
-          x: r.left + rand(0, r.width),
-          y: r.top + rand(0, r.height * 0.7),
-          vx: 0,
-          vy: 0,
+          x: rand(0, w),
+          y: rand(0.2, 0.75) * h,
+          vx: rand(-10, 10),
+          vy: -rand(10, 50),
           gravity: 0,
-          life: rand(0.5, 1.2),
-          size: rand(2, 4.5),
-          rot: rand(0, 1),
-          color: pick(GOLDS),
+          drag: 0,
+          wobble: rand(10, 30),
+          life: rand(2, 5),
+          size: rand(1, 2.6),
+          color: pick(LIGHTS),
         });
+      }
+    };
+  },
+
+  sunrise(ctx) {
+    ctx.stage.innerHTML = `
+      <div class="dawn"></div><div class="rays"></div><div class="sun"></div>
+      <div class="horizon"></div>`;
+    if (ctx.sound) {
+      sound.fanfare(2.2);
+      for (const at of [3.2, 4.1, 4.6, 5.8, 6.5, 8]) sound.chirp(at);
+    }
+    const sun = ctx.stage.querySelector(".sun");
+    return (t, dt) => {
+      const { w, h } = ctx.fx;
+      // Stars go out as the sky lightens.
+      if (t < 2.5) twinkle(ctx, 20 * ctx.amount, dt, ["#ffffff"], 0.6);
+      if (t > 2.5) {
+        // Birds cross the sky in both directions.
+        for (let i = count(1.2 * dt * Math.max(ctx.amount, 0.5)); i > 0; i--) {
+          const right = Math.random() < 0.5;
+          ctx.fx.add({
+            kind: "bird",
+            x: right ? -20 : w + 20,
+            y: rand(0.3, 0.7) * h,
+            vx: (right ? 1 : -1) * rand(50, 120),
+            vy: -rand(2, 14),
+            gravity: 0,
+            drag: 0,
+            wobble: rand(4, 12),
+            life: 14,
+            size: rand(6, 13),
+            color: "#2a1a3a",
+          });
+        }
+        // The sun throws off sparks of light.
+        const r = sun.getBoundingClientRect();
+        for (let i = count(14 * dt * ctx.amount); i > 0; i--) {
+          const a = rand(Math.PI, Math.PI * 2);
+          const sp = rand(40, 180);
+          ctx.fx.add({
+            kind: "star",
+            x: r.left + r.width / 2 + Math.cos(a) * r.width * 0.45,
+            y: r.top + r.height / 2 + Math.sin(a) * r.height * 0.45,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            gravity: 20,
+            drag: 0.8,
+            life: rand(1, 2.2),
+            size: rand(1.5, 3.5),
+            rot: rand(0, 1),
+            color: pick(GOLDS),
+          });
+        }
       }
     };
   },
@@ -408,7 +386,7 @@ export function celebrate(kind, { name, detail, withSound }) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fx = new Particles(canvas);
   const ctx = { fx, stage, sound: withSound, reduced, amount: reduced ? 0.15 : 1 };
-  const frame = (scenes[kind] ?? scenes.confetti)(ctx);
+  const frame = (scenes[kind] ?? scenes.liftoff)(ctx);
   const onResize = () => fx.resize();
   window.addEventListener("resize", onResize);
 

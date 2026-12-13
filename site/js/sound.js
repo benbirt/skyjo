@@ -41,7 +41,7 @@ function noise(ac, { at = 0, duration, type = "bandpass", freq, q = 1, gain, att
   src.stop(t + duration);
 }
 
-function tone(ac, { at = 0, duration, from, to, gain, type = "sine" }) {
+function tone(ac, { at = 0, duration, from, to, gain, type = "sine", attack = 0.005 }) {
   const t = ac.currentTime + at;
   const osc = ac.createOscillator();
   osc.type = type;
@@ -49,38 +49,46 @@ function tone(ac, { at = 0, duration, from, to, gain, type = "sine" }) {
   osc.frequency.exponentialRampToValueAtTime(to, t + duration);
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   osc.connect(g).connect(ac.destination);
   osc.start(t);
   osc.stop(t + duration);
 }
 
-export function pop(at = 0) {
+// A hot-air balloon's burner: a roar that swells and dies away.
+export function burner(at = 0, duration = 0.8) {
   const ac = audio();
   if (!ac) return;
-  tone(ac, { at, duration: 0.12, from: 520, to: 90, gain: 0.7 });
-  noise(ac, { at, duration: 0.08, freq: 1800, q: 0.8, gain: 0.6 });
+  noise(ac, { at, duration, type: "bandpass", freq: 420, q: 0.6, gain: 0.5, attack: duration * 0.25 });
+  noise(ac, { at, duration, type: "highpass", freq: 3500, q: 0.5, gain: 0.06, attack: duration * 0.25 });
 }
 
-export function fizz(at = 0, duration = 2.5) {
+// A small bell, for a shooting star.
+export function chime(at = 0) {
   const ac = audio();
   if (!ac) return;
-  noise(ac, { at, duration, type: "highpass", freq: 5000, q: 0.5, gain: 0.12, attack: 0.05 });
+  const f = [1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 4)];
+  tone(ac, { at, duration: 1.4, from: f, to: f, gain: 0.14 });
+  tone(ac, { at, duration: 0.7, from: f * 2.01, to: f * 2.01, gain: 0.05 });
 }
 
-export function boom(at = 0) {
+// A slow chord that fades in and out, for the northern lights.
+export function shimmer(at = 0, duration = 9) {
   const ac = audio();
   if (!ac) return;
-  noise(ac, { at, duration: 0.9, type: "lowpass", freq: 400, q: 0.7, gain: 0.6 });
-  for (let i = 0; i < 6; i++) {
-    noise(ac, {
-      at: at + 0.25 + Math.random() * 0.5,
-      duration: 0.04,
-      freq: 3000 + Math.random() * 3000,
-      q: 2,
-      gain: 0.15,
-    });
+  for (const f of [220, 329.63, 440, 554.37, 659.25]) {
+    tone(ac, { at, duration, from: f, to: f * 1.004, gain: 0.05, type: "triangle", attack: duration * 0.4 });
+  }
+}
+
+// Birdsong: a few quick rising notes.
+export function chirp(at = 0) {
+  const ac = audio();
+  if (!ac) return;
+  const base = 2200 + Math.random() * 1200;
+  for (let i = 0; i < 3; i++) {
+    tone(ac, { at: at + i * 0.11, duration: 0.07, from: base, to: base * 1.5, gain: 0.07 });
   }
 }
 

@@ -12,11 +12,15 @@ A scorecard for the card game Skyjo, made for phones: <https://skyjo.benbirt.io>
 - Plays until someone reaches 100 by default, or any target chosen at setup.
   The game ends after the round in which someone reaches it; the lowest total
   wins, and players tied for the lowest total share the win.
-- Shows each player's place, total and last round's score, who starts the next
-  round, and every round; any round can be changed or deleted. The player who
-  ended the last round starts the next.
-- Celebrates the winner with champagne, fireworks, confetti, a trophy or a
-  surprise, chosen in Settings, with optional sound.
+- Shows every player as a hot-air balloon. Points are weight: a balloon starts
+  at the top, sinks as its player's total grows and lands when the total reaches
+  the target; the highest balloon is in the lead. Below the balloons is a list
+  with each player's place, total and last round's score, marking who starts the
+  next round; the player who ended the last round starts the next. Every round
+  is recorded in a table, and any round can be changed or deleted.
+- Celebrates the winner with a balloon lift-off, shooting stars, the northern
+  lights, a sunrise or a surprise, chosen in Settings, with optional sound.
+- Follows the device's light or dark mode: a daytime sky or a night sky.
 - Keeps the game in the browser's local storage, so a reload loses nothing.
   The game never leaves the browser. For what the deployed site counts, see
   [Usage analytics](#usage-analytics).
@@ -42,8 +46,9 @@ The rules live in `site/js/game.js`, apart from the page so that they can be
 tested on their own. `site/js/analytics_events.js` is split out the same way
 for what analytics counts and when, checked by `//:analytics_test` alongside
 `js/posthog.js` in `//:public`. `site/js/app.js` is the page,
-`site/js/celebrate.js` the celebrations, `site/js/sound.js` the sound effects
-(made with the Web Audio API) and `site/js/analytics.js` the PostHog client.
+`site/js/celebrate.js` the celebrations, `site/js/balloon.js` the balloon
+drawing, `site/js/sound.js` the sound effects (made with the Web Audio API)
+and `site/js/analytics.js` the PostHog client.
 
 ## Usage analytics
 
