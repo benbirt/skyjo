@@ -24,6 +24,7 @@ A scorecard for the card game Skyjo, made for phones: <https://skyjo.benbirt.io>
 - Keeps the game in the browser's local storage, so a reload loses nothing.
   The game never leaves the browser. For what the deployed site counts, see
   [Usage analytics](#usage-analytics).
+
 This is an unofficial scorecard. Skyjo is a game by Magilano.
 
 ## Development
