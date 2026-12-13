@@ -1,0 +1,18 @@
+# Weekly updates of the GitHub Actions; dependabot-auto-merge.yml in
+# https://github.com/benbirt/github-infra turns on auto-merge hourly so they
+# merge once CI passes.
+#
+# Not covered here: .bazelversion, the Bazel modules (Dependabot cannot
+# evaluate a MODULE.bazel that uses rules_js) and the Node version, all of
+# which scheduled-bazel-updates.yml in benbirt/github-infra advances.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns: ["*"]
