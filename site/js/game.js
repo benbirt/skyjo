@@ -5,10 +5,10 @@ export const DEFAULT_TARGET = 100;
 export const MAX_DIGITS = 3;
 
 export const CELEBRATIONS = [
-  { id: "champagne", label: "Champagne", emoji: "🍾" },
-  { id: "fireworks", label: "Fireworks", emoji: "🎆" },
-  { id: "confetti", label: "Confetti", emoji: "🎉" },
-  { id: "trophy", label: "Trophy", emoji: "🏆" },
+  { id: "liftoff", label: "Lift-off", emoji: "🎈" },
+  { id: "stars", label: "Shooting stars", emoji: "🌠" },
+  { id: "aurora", label: "Northern lights", emoji: "🌌" },
+  { id: "sunrise", label: "Sunrise", emoji: "🌅" },
   { id: "random", label: "Surprise me", emoji: "🎲" },
 ];
 

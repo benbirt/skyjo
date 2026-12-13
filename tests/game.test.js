@@ -177,7 +177,7 @@ test("listNames", () => {
 });
 
 test("pickCelebration resolves 'random' to a real celebration", () => {
-  assert.equal(G.pickCelebration("fireworks"), "fireworks");
+  assert.equal(G.pickCelebration("stars"), "stars");
   const ids = new Set();
   for (const r of [0, 0.3, 0.6, 0.99]) ids.add(G.pickCelebration("random", () => r));
   assert.ok(!ids.has("random"));

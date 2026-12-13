@@ -7,7 +7,7 @@
     <title>Skyjo Scorecard</title>
     <meta name="description"
           content="A scorecard for the card game Skyjo that doubles the score of whoever ends a round without the lowest.">
-    <meta name="theme-color" content="#3f9fef">
+    <meta name="theme-color" content="#2f8fe8">
     <meta name="theme-color"
           content="#050b1c"
           media="(prefers-color-scheme: dark)">
@@ -19,7 +19,15 @@
   </head>
   <body>
     <header class="topbar">
-      <h1><span class="logo" aria-hidden="true">−2</span> Skyjo Scorecard</h1>
+      <h1>
+        <svg class="logo" viewBox="0 0 60 82" aria-hidden="true">
+          <path d="M25 60 L26.5 70 M35 60 L33.5 70" stroke="#6b4a24" stroke-width="1.2" />
+          <path fill="#e5484d" d="M30 2 C12 2 3 15 3 28 C3 43 18 51 24 62 L36 62 C42 51 57 43 57 28 C57 15 48 2 30 2 Z" />
+          <path fill="#ffffff55" d="M30 2 C21 2 17 15 17 28 C17 43 26 51 27.5 62 L32.5 62 C34 51 43 43 43 28 C43 15 39 2 30 2 Z" />
+          <rect x="25" y="70" width="10" height="9" rx="2.5" fill="#a0703c" />
+        </svg>
+        Skyjo <small>scorecard</small>
+      </h1>
       <button class="icon-btn"
               id="open-settings"
               aria-label="Settings"
@@ -48,13 +56,14 @@
                    required>
           </label>
           <p class="error" id="setup-error" role="alert"></p>
-          <button class="btn primary big" type="submit">Deal me in</button>
+          <button class="btn primary big" type="submit">Take off</button>
         </form>
       </section>
       <!-- The game in progress. -->
       <section id="game" hidden>
         <p class="status" id="status"></p>
-        <ul class="scores" id="scores">
+        <div class="flight" id="flight" aria-hidden="true"></div>
+        <ul class="scores card" id="scores">
         </ul>
         <div class="winner-bar" id="winner-bar" hidden>
           <p id="winner-text"></p>

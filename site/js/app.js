@@ -3,6 +3,7 @@
 
 import { countEvent } from "./analytics.js";
 import { gameStarted, gameWon } from "./analytics_events.js";
+import { balloonColour, balloonSvg } from "./balloon.js";
 import * as G from "./game.js";
 import { celebrate } from "./celebrate.js";
 import * as sound from "./sound.js";
@@ -14,7 +15,7 @@ const state = {
   game: null,
   lastNames: ["", ""],
   lastTarget: G.DEFAULT_TARGET,
-  celebration: "champagne",
+  celebration: "liftoff",
   sound: true,
 };
 
@@ -98,7 +99,7 @@ function renderSetup() {
       return el(
         "li",
         {},
-        el("span", { class: "seat" }, String(i + 1)),
+        el("span", { class: "seat", style: `--c:${balloonColour(i)}` }, String(i + 1)),
         el("input", {
           type: "text",
           value: name,
@@ -146,6 +147,69 @@ function startGame(e) {
   window.scrollTo(0, 0);
 }
 
+// ---- The flight ----
+
+// Every player is a hot-air balloon and points are weight: a balloon sinks
+// from the "0" line to the ground, which it reaches at the target. The
+// balloons are kept between renders so that they glide to their new heights.
+let flightKey = "";
+
+function renderFlight(game, totals, out) {
+  const flight = $("flight");
+  const key = game.players.map((p) => p.id).join(",");
+  if (key !== flightKey) {
+    flightKey = key;
+    flight.replaceChildren(
+      el("div", { class: "ground" }),
+      el("div", { class: "mark zero" }, el("span", {}, "0")),
+      el("div", { class: "mark landing" }, el("span", {})),
+      ...game.players.map((p, i) => {
+        const float = el("div", { class: "float" });
+        const balloon = el(
+          "div",
+          { class: "balloon", style: `--i:${i};--n:${game.players.length};--c:${balloonColour(i)}` },
+          float,
+          el("span", { class: "tag" }),
+        );
+        balloon.dataset.id = p.id;
+        return balloon;
+      }),
+    );
+  }
+  flight.querySelector(".landing span").textContent = String(game.target);
+
+  // Heights are measured to the bottom of the basket. Negative totals stretch
+  // the scale upwards so that the best balloon is never off the top.
+  const lowest = Math.min(0, ...game.players.map((p) => totals[p.id]));
+  const fraction = (total) => Math.max(0, Math.min(1, (total - lowest) / (game.target - lowest)));
+  const height = flight.clientHeight;
+  let basket = 0;
+  let top = 0;
+  for (const balloon of flight.querySelectorAll(".balloon")) {
+    const p = game.players.find((q) => q.id === balloon.dataset.id);
+    const total = totals[p.id];
+    const float = balloon.querySelector(".float");
+    if (float.dataset.total !== String(total)) {
+      float.dataset.total = String(total);
+      float.innerHTML = balloonSvg(String(total));
+    }
+    const won = out.state === "won" && out.winners.includes(p);
+    if (won !== Boolean(balloon.querySelector(".crown"))) {
+      if (won) balloon.prepend(el("span", { class: "crown" }, "👑"));
+      else balloon.querySelector(".crown").remove();
+    }
+    balloon.querySelector(".tag").textContent = p.name;
+    balloon.classList.toggle("landed", total >= game.target);
+    basket = float.offsetHeight;
+    top = 22;
+    const landed = height - 12 - balloon.offsetHeight;
+    balloon.style.top = `${top + fraction(total) * (landed - top)}px`;
+  }
+  const landedBasket = height - 12 - (flight.querySelector(".balloon")?.offsetHeight ?? 0) + basket;
+  flight.querySelector(".zero").style.top = `${top + basket + fraction(0) * (landedBasket - top - basket)}px`;
+  flight.querySelector(".landing").style.top = `${height}px`;
+}
+
 // ---- Scoreboard ----
 
 let previousTotals = {};
@@ -167,11 +231,12 @@ function renderGame() {
     el("span", {}, "Lowest total wins"),
   );
 
+  renderFlight(game, totals, out);
+
   const best = Math.min(...game.players.map((p) => totals[p.id]));
   $("scores").replaceChildren(
-    ...game.players.map((p) => {
+    ...game.players.map((p, i) => {
       const total = totals[p.id];
-      const pct = Math.max(0, Math.min(100, (total / game.target) * 100));
       const delta = lastCounted ? lastCounted[p.id] : null;
       const wasDoubled = lastRound?.closer === p.id && G.doubled(game, lastRound);
       const leader = game.rounds.length > 0 && total === best;
@@ -179,13 +244,14 @@ function renderGame() {
       return el(
         "li",
         { class: `score${leader ? " leader" : ""}${won(p) ? " winner" : ""}` },
-        el("span", { class: "rank", title: "Place" }, won(p) ? "👑" : String(ranks[p.id])),
+        el("span", { class: "seat", style: `--c:${balloonColour(i)}`, title: "Place" }, String(ranks[p.id])),
         el(
           "div",
           { class: "who" },
           el(
             "div",
             { class: "name" },
+            won(p) ? "👑 " : "",
             p.name,
             !finished && starter === p
               ? el("span", { class: "starter-chip", title: "Ended the last round, so starts this one" }, "STARTS")
@@ -196,16 +262,11 @@ function renderGame() {
             { class: "meta" },
             delta === null
               ? "No rounds yet"
-              : el(
-                  "span",
-                  { class: `delta ${delta > 0 ? "up" : delta < 0 ? "down" : "zero"}` },
-                  `${signed(delta)} last round`,
-                ),
+              : el("span", { class: `delta ${delta < 0 ? "down" : ""}` }, `${signed(delta)} last round`),
             wasDoubled ? el("span", { class: "delta doubled" }, " · doubled") : null,
           ),
         ),
         el("div", { class: `total${total < 0 ? " negative" : ""}${changed ? " bump" : ""}` }, String(total)),
-        el("div", { class: "progress", "aria-hidden": "true" }, el("span", { style: `width:${pct}%` })),
       );
     }),
   );
@@ -219,7 +280,16 @@ function renderGame() {
     $("history").hidden = false;
     let running = Object.fromEntries(game.players.map((p) => [p.id, 0]));
     table.replaceChildren(
-      el("thead", {}, el("tr", {}, el("th", {}, "#"), ...game.players.map((p) => el("th", { scope: "col" }, p.name)))),
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", {}, "#"),
+          ...game.players.map((p, i) => el("th", { scope: "col", style: `--c:${balloonColour(i)}` }, p.name)),
+        ),
+      ),
       el(
         "tbody",
         {},
@@ -336,6 +406,7 @@ function renderEntries() {
               renderEntries();
             },
           },
+          el("span", { class: "seat", style: `--c:${balloonColour(i)}` }),
           el(
             "span",
             { class: "name" },
@@ -459,7 +530,7 @@ function renderSettings() {
         el(
           "li",
           {},
-          el("span", { class: "seat" }, String(i + 1)),
+          el("span", { class: "seat", style: `--c:${balloonColour(i)}` }, String(i + 1)),
           el("input", {
             type: "text",
             value: p.name,
@@ -576,6 +647,11 @@ function wire() {
       if (e.target === d) d.close();
     });
   }
+
+  // The balloons' heights are in pixels of the flight's height.
+  window.addEventListener("resize", () => {
+    if (state.game) renderGame();
+  });
 
   // Settings.
   $("open-settings").addEventListener("click", () => {
