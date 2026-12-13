@@ -12,7 +12,7 @@ terraform {
   required_providers {
     posthog = {
       source  = "PostHog/posthog"
-      version = "1.1.8"
+      version = "1.1.9"
     }
   }
 
