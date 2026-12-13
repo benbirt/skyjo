@@ -1,149 +1,55 @@
 // The winner's celebrations: a balloon lifting off, shooting stars, the
-// northern lights and a sunrise. Each one is a scene of HTML on the stage
-// under a shared canvas particle system.
+// northern lights and a sunrise. Each one is a scene for the celebration
+// overlay in celebration.js, which benbirt/flip7-scorecard provides along with
+// particles.js.
 
 import { balloonColour, balloonSvg } from "./balloon.js";
+import { showCelebration } from "./celebration.js";
+import { count, pick, rand } from "./particles.js";
 import * as sound from "./sound.js";
 
 const GOLDS = ["#ffd166", "#ffe58a", "#fff3c4", "#ffb703"];
 const LIGHTS = ["#3dffb4", "#7c5cff", "#37d4ff", "#b6ffdf"];
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
-
-// How many particles to add this frame for an average of n: a fraction is the
-// chance of one more.
-const count = (n) => Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
-
-class Particles {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.g = canvas.getContext("2d");
-    this.list = [];
-    this.resize();
-  }
-
-  resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = this.canvas.clientWidth;
-    this.h = this.canvas.clientHeight;
-    this.canvas.width = Math.round(this.w * dpr);
-    this.canvas.height = Math.round(this.h * dpr);
-    this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  // p: x, y, vx, vy (px/s), life (s); optional kind, color, size, gravity
-  // (px/s²), drag (per second), rot, wobble.
-  add(p) {
-    if (this.list.length > 2500) return;
-    this.list.push({
-      kind: "dot",
-      size: 3,
-      gravity: 300,
-      drag: 0.5,
-      rot: 0,
-      wobble: 0,
-      color: "#fff",
-      age: 0,
-      ...p,
-    });
-  }
-
-  step(dt) {
-    const next = [];
-    for (const p of this.list) {
-      p.age += dt;
-      if (p.age >= p.life) continue;
-      const k = Math.max(0, 1 - p.drag * dt);
-      p.vx *= k;
-      p.vy = p.vy * k + p.gravity * dt;
-      p.x += p.vx * dt + Math.sin((p.age + p.size) * 3) * p.wobble * dt;
-      p.y += p.vy * dt;
-      if (p.y > this.h + 80 || p.y < -200 || p.x < -150 || p.x > this.w + 150) continue;
-      next.push(p);
-    }
-    this.list = next;
-  }
-
-  draw() {
-    const g = this.g;
-    g.clearRect(0, 0, this.w, this.h);
-    for (const p of this.list) {
-      const fade = Math.min(1, p.age / 0.3, (p.life - p.age) / Math.min(0.6, p.life));
-      g.globalAlpha = fade;
-      switch (p.kind) {
-        case "spark": {
-          g.strokeStyle = p.color;
-          g.lineWidth = p.size;
-          g.lineCap = "round";
-          g.beginPath();
-          g.moveTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
-          g.lineTo(p.x, p.y);
-          g.stroke();
-          break;
-        }
-        case "star": {
-          const s = p.size * (0.6 + 0.4 * Math.sin(p.age * 9 + p.rot * 20));
-          g.fillStyle = p.color;
-          g.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const r = i % 2 === 0 ? s * 2 : s * 0.45;
-            const a = (i * Math.PI) / 4 + p.rot;
-            g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
-          }
-          g.closePath();
-          g.fill();
-          break;
-        }
-        // A party balloon on a string.
-        case "balloon": {
-          const s = p.size;
-          g.strokeStyle = "#ffffff99";
-          g.lineWidth = 1;
-          g.beginPath();
-          g.moveTo(p.x, p.y + s * 1.25);
-          g.quadraticCurveTo(p.x + Math.sin(p.age * 3 + s) * 5, p.y + s * 2, p.x, p.y + s * 3);
-          g.stroke();
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.ellipse(p.x, p.y, s, s * 1.2, 0, 0, Math.PI * 2);
-          g.fill();
-          g.beginPath();
-          g.moveTo(p.x - s * 0.2, p.y + s * 1.4);
-          g.lineTo(p.x, p.y + s * 1.1);
-          g.lineTo(p.x + s * 0.2, p.y + s * 1.4);
-          g.fill();
-          g.fillStyle = "#ffffff66";
-          g.beginPath();
-          g.ellipse(p.x - s * 0.35, p.y - s * 0.45, s * 0.2, s * 0.35, 0.5, 0, Math.PI * 2);
-          g.fill();
-          break;
-        }
-        // A bird far off: two wings that flap.
-        case "bird": {
-          const s = p.size;
-          const flap = Math.sin(p.age * 9 + s) * s * 0.5;
-          g.strokeStyle = p.color;
-          g.lineWidth = Math.max(1.2, s * 0.16);
-          g.lineCap = "round";
-          g.beginPath();
-          g.moveTo(p.x - s, p.y - flap);
-          g.quadraticCurveTo(p.x - s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x, p.y);
-          g.quadraticCurveTo(p.x + s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x + s, p.y - flap);
-          g.stroke();
-          break;
-        }
-        default: {
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-    }
-    g.globalAlpha = 1;
-  }
-}
+// The particle kinds these scenes add to the ones Particles draws.
+const DRAWERS = {
+  // A party balloon on a string.
+  balloon(g, p) {
+    const s = p.size;
+    g.strokeStyle = "#ffffff99";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(p.x, p.y + s * 1.25);
+    g.quadraticCurveTo(p.x + Math.sin(p.age * 3 + s) * 5, p.y + s * 2, p.x, p.y + s * 3);
+    g.stroke();
+    g.fillStyle = p.color;
+    g.beginPath();
+    g.ellipse(p.x, p.y, s, s * 1.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(p.x - s * 0.2, p.y + s * 1.4);
+    g.lineTo(p.x, p.y + s * 1.1);
+    g.lineTo(p.x + s * 0.2, p.y + s * 1.4);
+    g.fill();
+    g.fillStyle = "#ffffff66";
+    g.beginPath();
+    g.ellipse(p.x - s * 0.35, p.y - s * 0.45, s * 0.2, s * 0.35, 0.5, 0, Math.PI * 2);
+    g.fill();
+  },
+  // A bird far off: two wings that flap.
+  bird(g, p) {
+    const s = p.size;
+    const flap = Math.sin(p.age * 9 + s) * s * 0.5;
+    g.strokeStyle = p.color;
+    g.lineWidth = Math.max(1.2, s * 0.16);
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(p.x - s, p.y - flap);
+    g.quadraticCurveTo(p.x - s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x, p.y);
+    g.quadraticCurveTo(p.x + s * 0.5, p.y - s * 0.5 - flap * 0.3, p.x + s, p.y - flap);
+    g.stroke();
+  },
+};
 
 const CLOUD_SVG = `
 <svg viewBox="0 0 220 90" aria-hidden="true">
@@ -164,6 +70,7 @@ function twinkle(ctx, perSecond, dt, colors = ["#ffffff", "#cfe4ff", "#fff3c4"],
       vy: 0,
       gravity: 0,
       life: rand(1, 2.5),
+      fadeIn: 0.3,
       size: rand(0.8, 2.2),
       rot: rand(0, 1),
       color: pick(colors),
@@ -309,6 +216,7 @@ const scenes = {
           drag: 0,
           wobble: rand(10, 30),
           life: rand(2, 5),
+          fadeIn: 0.3,
           size: rand(1, 2.6),
           color: pick(LIGHTS),
         });
@@ -371,60 +279,8 @@ const scenes = {
   },
 };
 
-let running = null;
-
-// Shows the overlay. Returns a promise that resolves when it is closed.
+// Shows the overlay with one of the celebrations. Returns a promise that
+// resolves when it is closed.
 export function celebrate(kind, { name, detail, withSound }) {
-  stop();
-  const overlay = document.getElementById("celebration");
-  const canvas = document.getElementById("fx");
-  const stage = document.getElementById("stage");
-  document.getElementById("banner-name").textContent = name;
-  document.getElementById("banner-score").textContent = detail;
-  overlay.hidden = false;
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fx = new Particles(canvas);
-  const ctx = { fx, stage, sound: withSound, reduced, amount: reduced ? 0.15 : 1 };
-  const frame = (scenes[kind] ?? scenes.liftoff)(ctx);
-  const onResize = () => fx.resize();
-  window.addEventListener("resize", onResize);
-
-  let last = performance.now();
-  const start = last;
-  let raf = 0;
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    frame((now - start) / 1000, dt);
-    fx.step(dt);
-    fx.draw();
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-
-  return new Promise((resolve) => {
-    const close = document.getElementById("close-celebration");
-    const onKey = (e) => {
-      if (e.key === "Escape") stop();
-    };
-    running = () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("keydown", onKey);
-      close.removeEventListener("click", stop);
-      overlay.hidden = true;
-      stage.innerHTML = "";
-      fx.g.clearRect(0, 0, fx.w, fx.h);
-      running = null;
-      resolve();
-    };
-    close.addEventListener("click", stop);
-    document.addEventListener("keydown", onKey);
-    close.focus();
-  });
-}
-
-export function stop() {
-  if (running) running();
+  return showCelebration(scenes[kind] ?? scenes.liftoff, { name, detail, withSound, drawers: DRAWERS });
 }

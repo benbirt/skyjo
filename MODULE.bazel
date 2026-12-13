@@ -35,7 +35,7 @@ npm.npm_translate_lock(
 )
 
 # aspect_rules_js drops documentation by default, licences included. Keep the
-# whole package so that //:posthog can serve LICENSE.
+# whole package so that //:posthog_licence can copy LICENSE.
 npm.npm_exclude_package_contents(
     package = "posthog-js",
     presets = [],
@@ -70,4 +70,13 @@ git_override(
     module_name = "posthog",
     commit = "a4ab9eeed5e6c3c0dc736b2e121f7c86ae4f51e3",
     remote = "https://github.com/benbirt/posthog.git",
+)
+
+# The particle system, celebration overlay, synthesiser, analytics client and
+# development server, from benbirt/flip7-scorecard.
+bazel_dep(name = "flip7_scorecard", version = "0.0.0")
+git_override(
+    module_name = "flip7_scorecard",
+    commit = "155f0ee093cabbd01b462b7ea87ca6ff71b887c6",
+    remote = "https://github.com/benbirt/flip7-scorecard.git",
 )
