@@ -1,6 +1,8 @@
 // The page: setup, the scoreboard, round entry and settings. State is kept in
 // localStorage so that a reload or a locked phone loses nothing.
 
+import { countEvent } from "./analytics.js";
+import { gameStarted, gameWon } from "./analytics_events.js";
 import * as G from "./game.js";
 import { celebrate } from "./celebrate.js";
 import * as sound from "./sound.js";
@@ -139,6 +141,7 @@ function startGame(e) {
   $("setup-error").textContent = "";
   state.lastTarget = target;
   save();
+  countEvent(gameStarted(state.game, { rematch: false }));
   render();
   window.scrollTo(0, 0);
 }
@@ -407,7 +410,10 @@ function saveRound() {
 }
 
 function afterChange(before) {
-  if (G.outcome(state.game).state === "won" && before !== "won") party();
+  if (G.outcome(state.game).state === "won" && before !== "won") {
+    countEvent(gameWon(state.game, state.celebration));
+    party();
+  }
 }
 
 function party() {
@@ -523,6 +529,7 @@ function wire() {
     state.game = G.rematch(state.game);
     previousTotals = {};
     save();
+    countEvent(gameStarted(state.game, { rematch: true }));
     render();
     toast("New game, same players. Good luck!");
   });
