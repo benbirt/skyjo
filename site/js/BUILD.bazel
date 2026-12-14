@@ -1,0 +1,71 @@
+# The site's JavaScript modules, which the browser loads as they are: one
+# js_library each, depending on the modules it imports. The particle system,
+# celebration overlay, synthesiser and PostHog client come from
+# benbirt/flip7-scorecard.
+
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+
+# The rules of Skyjo.
+js_library(
+    name = "game",
+    srcs = ["game.js"],
+    visibility = ["//:__pkg__"],
+)
+
+# Where analytics counts and the events it sends.
+js_library(
+    name = "analytics_events",
+    srcs = ["analytics_events.js"],
+    visibility = ["//:__pkg__"],
+    deps = [":game"],
+)
+
+# The hot-air balloon each player flies.
+js_library(
+    name = "balloon",
+    srcs = ["balloon.js"],
+)
+
+# The sound effects.
+js_library(
+    name = "sound",
+    srcs = ["sound.js"],
+    deps = ["@flip7_scorecard//site/js:synth"],
+)
+
+# The four celebration scenes.
+js_library(
+    name = "celebrate",
+    srcs = ["celebrate.js"],
+    deps = [
+        ":balloon",
+        ":sound",
+        "@flip7_scorecard//site/js:celebration",
+        "@flip7_scorecard//site/js:particles",
+    ],
+)
+
+# The page.
+js_library(
+    name = "app",
+    srcs = ["app.js"],
+    visibility = ["//:__pkg__"],
+    deps = [
+        ":analytics_events",
+        ":balloon",
+        ":celebrate",
+        ":game",
+        ":sound",
+        "@flip7_scorecard//site/js:analytics",
+    ],
+)
+
+# The self-contained PostHog SDK file, which analytics.js imports. The /dir
+# target gives posthog-js's own directory, without its dependencies.
+genrule(
+    name = "posthog",
+    srcs = ["//:node_modules/posthog-js/dir"],
+    outs = ["posthog.js"],
+    cmd = "cp $(execpath //:node_modules/posthog-js/dir)/dist/module.no-external.js $@",
+    visibility = ["//:__pkg__"],
+)

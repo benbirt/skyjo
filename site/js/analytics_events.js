@@ -1,16 +1,10 @@
-// What usage analytics counts and when, with no DOM or PostHog, so that
-// tests/ can check it under Node.
+// Where usage analytics counts and what it sends, with no DOM or PostHog, so
+// that tests/ can check it under Node.
 
 import { outcome } from "./game.js";
 
+// The only address visits are counted at.
 export const PRODUCTION_HOST = "skyjo.benbirt.io";
-
-// env fields match location.hostname and the navigator properties.
-export function mayCount(env) {
-  return (
-    env.hostname === PRODUCTION_HOST && !env.webdriver && env.doNotTrack !== "1" && env.globalPrivacyControl !== true
-  );
-}
 
 // Events sent besides "$pageview". Keep player names and scores out of them.
 

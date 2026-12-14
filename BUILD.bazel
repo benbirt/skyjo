@@ -1,11 +1,11 @@
-load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library", "js_test")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_info_files", "js_library", "js_test")
 load("@aspect_rules_js//npm:defs.bzl", "npm_link_package")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
-# Links pnpm-lock.yaml packages: posthog-js for :posthog, and TypeScript and
-# @types/node for //posthog.
+# Links pnpm-lock.yaml packages: posthog-js for //site/js:posthog and
+# :posthog_licence, and TypeScript and @types/node for //posthog.
 npm_link_all_packages(name = "node_modules")
 
 # Query builders for posthog/insights.ts, from benbirt/posthog.
@@ -28,23 +28,32 @@ js_library(
     visibility = ["//posthog:__pkg__"],
 )
 
-# module.no-external.js is the self-contained PostHog SDK file. The /dir target
-# gives posthog-js's own directory, without its dependencies.
+# The licence of the PostHog SDK that //site/js:posthog copies into the site.
 genrule(
-    name = "posthog",
+    name = "posthog_licence",
     srcs = [":node_modules/posthog-js/dir"],
-    outs = [
-        "site/js/posthog.js",
-        "site/posthog-LICENSE.txt",
-    ],
-    cmd = "cp $(execpath :node_modules/posthog-js/dir)/dist/module.no-external.js $(RULEDIR)/site/js/posthog.js && " +
-          "cp $(execpath :node_modules/posthog-js/dir)/LICENSE $(RULEDIR)/site/posthog-LICENSE.txt",
+    outs = ["site/posthog-LICENSE.txt"],
+    cmd = "cp $(execpath :node_modules/posthog-js/dir)/LICENSE $@",
+)
+
+# The page's module and every module it imports, those from
+# benbirt/flip7-scorecard included.
+js_info_files(
+    name = "scripts",
+    srcs = ["//site/js:app"],
 )
 
 # The site as GitHub Pages serves it: bazel build //:public, then bazel-bin/public.
 copy_to_directory(
     name = "public",
-    srcs = glob(["site/**"]) + [":posthog"],
+    srcs = glob(["site/**"]) + [
+        ":posthog_licence",
+        ":scripts",
+        "//site/js:posthog",
+    ],
+    # flip7-scorecard's modules sit in site/js there too, so they land beside
+    # this site's own.
+    include_external_repositories = ["flip7_scorecard*"],
     root_paths = ["site"],
 )
 
@@ -53,8 +62,8 @@ js_test(
     size = "small",
     data = [
         "package.json",
-        "site/js/game.js",
         "tests/game.test.js",
+        "//site/js:game",
     ],
     entry_point = "tests/game.test.js",
 )
@@ -64,10 +73,9 @@ js_test(
     size = "small",
     data = [
         "package.json",
-        "site/js/analytics_events.js",
-        "site/js/game.js",
         "tests/analytics.test.js",
         ":public",
+        "//site/js:analytics_events",
     ],
     entry_point = "tests/analytics.test.js",
 )
@@ -80,5 +88,5 @@ js_binary(
         "package.json",
         ":public",
     ],
-    entry_point = "//tools:serve",
+    entry_point = "@flip7_scorecard//tools/serve",
 )

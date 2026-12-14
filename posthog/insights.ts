@@ -7,7 +7,7 @@
 
 import { dashboard, type Insight } from "@benbirt/posthog-dashboard";
 
-/** Written by hand to match site/js/analytics.js and site/js/analytics_events.js; keep in sync. */
+/** Written by hand to match benbirt/flip7-scorecard's analytics.js and site/js/analytics_events.js; keep in sync. */
 type Event =
   | { name: "$pageview" }
   | { name: "game_started"; players: number; target: number; rematch: boolean }
