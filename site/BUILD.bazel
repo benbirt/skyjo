@@ -1,0 +1,19 @@
+filegroup(
+    name = "static",
+    srcs = [
+        "icon.svg",
+        "icon-180.png",
+        "index.html",
+        "manifest.webmanifest",
+        "style.css",
+    ],
+    visibility = ["//:__pkg__"],
+)
+
+genrule(
+    name = "posthog_licence",
+    srcs = ["//:node_modules/posthog-js/dir"],
+    outs = ["posthog-LICENSE.txt"],
+    cmd = "cp $(execpath //:node_modules/posthog-js/dir)/LICENSE $@",
+    visibility = ["//:__pkg__"],
+)

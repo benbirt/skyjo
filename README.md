@@ -47,7 +47,7 @@ bazel run //tools:lint        # lint the Starlark
 
 The rules live in `site/js/game.js`, apart from the page so that they can be
 tested on their own. `site/js/analytics_events.js` is split out the same way
-for `PRODUCTION_HOST` and the two events; `//:analytics_test` checks them,
+for `PRODUCTION_HOST` and the two events; `//tests:analytics_test` checks them,
 `mayCount` in the built site's `js/analytics.js` and `//:public` itself.
 `site/js/app.js` is the page, `site/js/balloon.js` the balloon drawing,
 `site/js/celebrate.js` Skyjo's four celebration scenes and `site/js/sound.js`
@@ -112,7 +112,7 @@ Events go to a PostHog project shared with `benbirt.io`, `eavesbard.com`,
 fetched by Bazel through `aspect_rules_js`. Install scripts are disabled in
 `pnpm-workspace.yaml`. `//site/js:posthog` in `site/js/BUILD.bazel` copies the
 package's `dist/module.no-external.js` (about 470 kB; the one file in the
-package that needs no others) to `js/posthog.js`, and `//:posthog_licence` in
+package that needs no others) to `js/posthog.js`, and `//site:posthog_licence` in
 `BUILD.bazel` copies its licence to `posthog-LICENSE.txt`.
 
 ### Dashboard

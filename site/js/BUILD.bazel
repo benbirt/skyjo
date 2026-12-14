@@ -9,14 +9,20 @@ load("@aspect_rules_js//js:defs.bzl", "js_library")
 js_library(
     name = "game",
     srcs = ["game.js"],
-    visibility = ["//:__pkg__"],
+    visibility = [
+        "//:__pkg__",
+        "//tests:__pkg__",
+    ],
 )
 
 # Where analytics counts and the events it sends.
 js_library(
     name = "analytics_events",
     srcs = ["analytics_events.js"],
-    visibility = ["//:__pkg__"],
+    visibility = [
+        "//:__pkg__",
+        "//tests:__pkg__",
+    ],
     deps = [":game"],
 )
 
