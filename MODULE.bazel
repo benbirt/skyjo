@@ -77,6 +77,6 @@ git_override(
 bazel_dep(name = "flip7_scorecard", version = "0.0.0")
 git_override(
     module_name = "flip7_scorecard",
-    commit = "eaa1aceee57bf0de5ffd47492be1d150c574ebe0",
+    commit = "b273e18d8ec72289212324a1aaa19424806d1e13",
     remote = "https://github.com/benbirt/flip7-scorecard.git",
 )
